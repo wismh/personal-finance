@@ -61,6 +61,8 @@ public sealed class AccountService(AppDbContext db, AccountBalanceRepository bal
         var account = await FindAsync(id, ct);
         if (await HasTransactionsAsync(id, ct))
             throw new ConflictException("Рахунок має операції. Заархівуйте його, щоб зберегти історію.");
+        if (await db.RecurringTemplates.AnyAsync(r => r.AccountId == id, ct))
+            throw new ConflictException("Рахунок використовується в регулярних платежах. Спершу видаліть їх або заархівуйте рахунок.");
         db.Accounts.Remove(account);
         await db.SaveChangesAsync(ct);
     }

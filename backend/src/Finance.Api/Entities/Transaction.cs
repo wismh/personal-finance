@@ -27,4 +27,10 @@ public class Transaction : IUserOwned
     public DateOnly Date { get; set; }
     public string? Description { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Set for operations booked by a recurring template.</summary>
+    public Guid? RecurringTemplateId { get; set; }
+
+    /// <summary>The template occurrence this row was booked for; unique per template, which makes the job idempotent.</summary>
+    public DateOnly? OccurrenceDate { get; set; }
 }

@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<RecurringTemplate> RecurringTemplates => Set<RecurringTemplate>();
 
     /// <summary>Used by the global query filters. Background jobs call <c>IgnoreQueryFilters()</c> explicitly.</summary>
     private Guid CurrentUserId => currentUser.UserIdOrNull ?? Guid.Empty;
@@ -26,5 +27,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         modelBuilder.Entity<Category>().HasQueryFilter(e => e.UserId == CurrentUserId);
         modelBuilder.Entity<Transaction>().HasQueryFilter(e => e.UserId == CurrentUserId);
         modelBuilder.Entity<Budget>().HasQueryFilter(e => e.UserId == CurrentUserId);
+        modelBuilder.Entity<RecurringTemplate>().HasQueryFilter(e => e.UserId == CurrentUserId);
     }
 }

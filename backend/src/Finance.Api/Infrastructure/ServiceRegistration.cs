@@ -59,6 +59,8 @@ public static class ServiceRegistration
         services.AddScoped<BudgetRepository>();
         services.AddScoped<BudgetService>();
         services.AddScoped<DashboardService>();
+        services.AddScoped<RecurringTransactionProcessor>();
+        services.AddScoped<RecurringService>();
         return services;
     }
 
@@ -72,6 +74,7 @@ public static class ServiceRegistration
         });
         services.AddSingleton<ExchangeRateSyncService>();
         services.AddHostedService(sp => sp.GetRequiredService<ExchangeRateSyncService>());
+        services.AddHostedService<RecurringTransactionService>();
         return services;
     }
 

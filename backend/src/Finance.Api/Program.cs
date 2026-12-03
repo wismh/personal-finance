@@ -1,25 +1,11 @@
-using Finance.Api.Data;
 using Finance.Api.Infrastructure;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
-
-builder.Services.AddDbContext<AppDbContext>((sp, options) =>
-    options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
-        .UseSnakeCaseNamingConvention());
-
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
-
-const string FrontendCors = "frontend";
-builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>
-    policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials()));
+builder.Services
+    .AddApi(builder.Configuration)
+    .AddDataAccess()
+    .AddAuth(builder.Configuration);
 
 var app = builder.Build();
 
@@ -35,7 +21,9 @@ app.UseSwaggerUI(options =>
     options.RoutePrefix = "swagger";
 });
 
-app.UseCors(FrontendCors);
+app.UseCors(ServiceRegistration.FrontendCors);
+app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

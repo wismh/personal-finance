@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { ReferenceDataProvider } from '../../data/ReferenceDataContext.jsx'
+import { PeriodProvider } from '../../data/PeriodContext.jsx'
+import MonthPicker from './MonthPicker.jsx'
 import { useTheme } from '../../theme/ThemeContext.jsx'
 import QuickAddModal from '../transactions/QuickAddModal.jsx'
 import Icon from '../ui/Icon.jsx'
@@ -29,8 +31,10 @@ export default function AuthedShell() {
 
   return (
     <ReferenceDataProvider>
-      <AppLayout onAdd={() => setAdding(true)} userMenu={userMenu} />
-      {adding && <QuickAddModal onClose={() => setAdding(false)} />}
+      <PeriodProvider>
+        <AppLayout onAdd={() => setAdding(true)} userMenu={userMenu} topbarExtra={<MonthPicker />} />
+        {adding && <QuickAddModal onClose={() => setAdding(false)} />}
+      </PeriodProvider>
     </ReferenceDataProvider>
   )
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { api } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import styles from './AuthPage.module.css'
@@ -12,19 +13,34 @@ export default function LoginPage() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
+  const [demo, setDemo] = useState(null)
+
+  // The server tells whether it has a demo account (404 when seeding is off).
+  useEffect(() => {
+    let active = true
+    api.get('/api/demo', { auth: false }).then((d) => active && setDemo(d), () => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
   const update = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
 
-  async function submit(e) {
-    e.preventDefault()
+  async function signIn(email, password) {
     setBusy(true)
     setError(null)
     try {
-      await login(form.email, form.password)
+      await login(email, password)
       navigate(location.state?.from ?? '/', { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
     }
+  }
+
+  function submit(e) {
+    e.preventDefault()
+    signIn(form.email, form.password)
   }
 
   return (
@@ -38,9 +54,14 @@ export default function LoginPage() {
           <h1>Вхід</h1>
           <p className="muted">Облік особистих фінансів і бюджетів</p>
         </div>
-        <p className={styles.hint}>
-          Демо-акаунт: <strong>demo@finance.local</strong> / <strong>Demo1234</strong>
-        </p>
+        {demo && (
+          <div className={styles.hint}>
+            <p>Демо-акаунт: <strong>{demo.email}</strong> / <strong>{demo.password}</strong></p>
+            <button type="button" className="btn btn-sm" onClick={() => signIn(demo.email, demo.password)} disabled={busy}>
+              Увійти в демо
+            </button>
+          </div>
+        )}
         {error && <div className={styles.alert} role="alert">{error}</div>}
         <div className="field">
           <label htmlFor="email">Email</label>

@@ -6,7 +6,9 @@ import { ApiError } from '../../api/client.js'
 import LoginPage from './LoginPage.jsx'
 
 const login = vi.fn()
+const get = vi.fn()
 vi.mock('../../auth/AuthContext.jsx', () => ({ useAuth: () => ({ login }) }))
+vi.mock('../../api/client.js', async (importOriginal) => ({ ...(await importOriginal()), api: { get: (...args) => get(...args) } }))
 
 function renderPage() {
   render(
@@ -20,7 +22,10 @@ function renderPage() {
 }
 
 describe('LoginPage', () => {
-  beforeEach(() => login.mockReset())
+  beforeEach(() => {
+    login.mockReset()
+    get.mockReset().mockRejectedValue(new ApiError({ status: 404 }))
+  })
 
   it('signs in and goes to the dashboard', async () => {
     login.mockResolvedValueOnce()
@@ -43,5 +48,22 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Увійти' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Невірний email або пароль')
+  })
+
+  it('offers a one-click demo login when the server has a demo account', async () => {
+    get.mockResolvedValueOnce({ email: 'demo@finance.local', password: 'Demo1234' })
+    login.mockResolvedValueOnce()
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Увійти в демо' }))
+
+    expect(get).toHaveBeenCalledWith('/api/demo', { auth: false })
+    expect(login).toHaveBeenCalledWith('demo@finance.local', 'Demo1234')
+  })
+
+  it('hides the demo hint when the server has none', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: 'Увійти' })
+    expect(screen.queryByText(/Демо-акаунт/)).not.toBeInTheDocument()
   })
 })

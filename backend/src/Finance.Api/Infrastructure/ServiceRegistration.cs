@@ -47,7 +47,7 @@ public static class ServiceRegistration
     {
         Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
         services.AddDbContext<AppDbContext>((sp, options) =>
-            options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
+            options.UseNpgsql(ConnectionStrings.Normalize(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default")))
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddScoped<AccountBalanceRepository>();
@@ -64,6 +64,7 @@ public static class ServiceRegistration
         services.AddScoped<AnalyticsRepository>();
         services.AddScoped<AnalyticsService>();
         services.AddScoped<ImportService>();
+        services.AddScoped<Data.Seed.DemoDataSeeder>();
         return services;
     }
 

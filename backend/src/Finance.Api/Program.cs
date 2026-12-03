@@ -1,3 +1,4 @@
+using Finance.Api.Data.Seed;
 using Finance.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,10 +8,12 @@ builder.Services
     .AddDataAccess()
     .AddAuth(builder.Configuration)
     .AddBackgroundJobs(builder.Configuration);
+builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Section));
 
 var app = builder.Build();
 
 await app.ApplyMigrationsAsync();
+await app.SeedDemoDataAsync();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

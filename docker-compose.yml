@@ -23,6 +23,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=db;Port=5432;Database=finance;Username=finance;Password=${POSTGRES_PASSWORD:-finance}
       Database__MigrateOnStartup: "true"
+      # Local-only default; set JWT_SIGNING_KEY (32+ bytes) in .env for anything public.
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-local-compose-signing-key-change-me-0123456789}
+      Seed__Demo: ${SEED_DEMO:-true}
       Cors__AllowedOrigins__0: http://localhost:8080
     depends_on:
       db:

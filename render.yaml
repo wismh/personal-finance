@@ -1,0 +1,44 @@
+# Render Blueprint: PostgreSQL + API (Docker) + web (nginx, Docker) that proxies /api to the API,
+# so the refresh cookie stays first-party. Deploy: Render Dashboard → New → Blueprint → this repository.
+# After the first deploy set API_UPSTREAM on finance-web to the API's public URL (see README, "Деплой").
+databases:
+  - name: finance-db
+    plan: free
+    databaseName: finance
+    user: finance
+
+services:
+  - type: web
+    name: finance-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__Default
+        fromDatabase:
+          name: finance-db
+          property: connectionString
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: Seed__Demo
+        value: "true"
+
+  - type: web
+    name: finance-web
+    runtime: docker
+    plan: free
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "80"
+      - key: API_UPSTREAM
+        sync: false

@@ -234,6 +234,8 @@ table,
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  /* Grid/flex items default to their content width; date inputs would otherwise overflow narrow screens. */
+  min-width: 0;
 }
 
 .field > label,
@@ -253,6 +255,7 @@ table,
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
+  min-width: 0;
 }
 
 .input:focus,

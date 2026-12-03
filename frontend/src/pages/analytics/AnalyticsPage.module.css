@@ -7,7 +7,7 @@
 .stats {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
 }
 
 .stat {
@@ -23,8 +23,9 @@
 }
 
 .statValue {
-  font-size: 1.5rem;
+  font-size: clamp(1.125rem, 4.6vw, 1.5rem);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sectionHead {
@@ -117,8 +118,23 @@
   font-weight: 400;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .stat {
+    padding: var(--space-4);
+  }
+
+  .statValue {
+    font-size: clamp(0.95rem, 4.6vw, 1.125rem);
   }
 }

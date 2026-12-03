@@ -1,5 +1,5 @@
 import { addMonths, monthRange } from './dates.js'
-import { formatDate, formatMoney, formatMonth, formatPercent, parseAmount } from './format.js'
+import { formatDate, formatMoney, formatMonth, formatPercent, parseAmount, plural } from './format.js'
 
 // Intl uses narrow no-break spaces as group separators; compare with plain spaces.
 const plain = (s) => s.replace(new RegExp(`[${String.fromCharCode(0xa0, 0x202f)}]`, 'g'), ' ')
@@ -62,5 +62,14 @@ describe('dates', () => {
 
   it('formats percentages with a comma', () => {
     expect(formatPercent(83.333, 1)).toBe('83,3%')
+  })
+})
+
+describe('plural', () => {
+  it('picks the Ukrainian form', () => {
+    const forms = ['операція', 'операції', 'операцій']
+    expect([1, 2, 5, 11, 12, 21, 22, 25, 101].map((n) => plural(n, forms))).toEqual([
+      'операція', 'операції', 'операцій', 'операцій', 'операцій', 'операція', 'операції', 'операцій', 'операція',
+    ])
   })
 })

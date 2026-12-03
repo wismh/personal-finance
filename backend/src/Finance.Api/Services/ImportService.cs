@@ -38,11 +38,11 @@ public sealed class ImportService(AppDbContext db, ICurrentUser currentUser, Tim
 
         var detected = CsvColumnMapping.Detect(header);
         var mapping = new CsvColumnMapping(
-            form.DateColumn ?? detected.Date,
-            form.AmountColumn ?? detected.Amount,
-            form.DescriptionColumn ?? detected.Description,
-            form.CategoryColumn ?? detected.Category,
-            form.TypeColumn ?? detected.Type);
+            Column(form.DateColumn, detected.Date),
+            Column(form.AmountColumn, detected.Amount),
+            Column(form.DescriptionColumn, detected.Description),
+            Column(form.CategoryColumn, detected.Category),
+            Column(form.TypeColumn, detected.Type));
         var delimiter = table.Delimiter == '\t' ? "tab" : table.Delimiter.ToString();
         if (!mapping.IsComplete)
             return new ImportPreviewDto(header, delimiter, mapping, false, dataRows.Count, 0, 0, []);
@@ -108,6 +108,14 @@ public sealed class ImportService(AppDbContext db, ICurrentUser currentUser, Tim
         await tx.CommitAsync(ct);
         return new ImportCommitResult(request.Rows.Count);
     }
+
+    /// <summary>Requested column: omitted = detected from the header, negative or out of range = the file has no such column.</summary>
+    private static int? Column(int? requested, int? detected) => requested switch
+    {
+        null => detected,
+        < 0 => null,
+        var index => index,
+    };
 
     private async Task ActiveAccountAsync(Guid accountId, CancellationToken ct)
     {

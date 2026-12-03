@@ -90,7 +90,7 @@ public sealed class CsvImportExportTests(ApiFactory factory)
         Assert.Equal(["foo", "bar"], preview.Headers);
 
         var mapped = await (await owner.Client.PostAsync("/api/import/preview",
-            Form(Encoding.UTF8.GetBytes("d,a\n2026-03-01,-5\n"), account.Id, ("dateColumn", "0"), ("amountColumn", "1")))).ReadAsync<ImportPreviewDto>();
+            Form(Encoding.UTF8.GetBytes("d,a\n2026-03-01,-5\n"), account.Id, ("dateColumn", "0"), ("amountColumn", "1"), ("descriptionColumn", "-1")))).ReadAsync<ImportPreviewDto>();
         Assert.True(mapped.MappingComplete);
         Assert.Equal("Оберіть категорію за замовчуванням", Assert.Single(mapped.Rows).Errors.Single());
     }

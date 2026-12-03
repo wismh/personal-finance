@@ -39,7 +39,7 @@ public static class CsvTransactionParser
     private static ParsedCsvRow ParseRow(string[] cells, int rowNumber, CsvColumnMapping mapping, ILookup<string, CsvCategory> byName, CsvDefaults defaults)
     {
         var errors = new List<string>();
-        string? Cell(int? index) => index is { } i && i < cells.Length && cells[i].Length > 0 ? cells[i] : null;
+        string? Cell(int? index) => index is { } i && i >= 0 && i < cells.Length && cells[i].Length > 0 ? cells[i] : null;
 
         DateOnly? date = null;
         if (CsvValueParser.TryParseDate(Cell(mapping.Date), out var d))

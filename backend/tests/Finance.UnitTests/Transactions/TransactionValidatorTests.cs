@@ -11,12 +11,20 @@ public sealed class TransactionValidatorTests
 
     private static Account NewAccount(string currency = "UAH", bool archived = false) => new()
     {
-        Id = Guid.NewGuid(), UserId = UserId, Name = "A", Currency = currency, IsArchived = archived,
+        Id = Guid.NewGuid(),
+        UserId = UserId,
+        Name = "A",
+        Currency = currency,
+        IsArchived = archived,
     };
 
     private static Category NewCategory(CategoryType type, bool archived = false) => new()
     {
-        Id = Guid.NewGuid(), UserId = UserId, Name = "C", Type = type, IsArchived = archived,
+        Id = Guid.NewGuid(),
+        UserId = UserId,
+        Name = "C",
+        Type = type,
+        IsArchived = archived,
     };
 
     private static SaveTransactionRequest Expense(Guid account, Guid category, decimal amount = 10m) =>

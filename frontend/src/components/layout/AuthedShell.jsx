@@ -1,13 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { ReferenceDataProvider } from '../../data/ReferenceDataContext.jsx'
 import { useTheme } from '../../theme/ThemeContext.jsx'
+import QuickAddModal from '../transactions/QuickAddModal.jsx'
 import Icon from '../ui/Icon.jsx'
 import AppLayout from './AppLayout.jsx'
 
-/** Layout for signed-in pages: user menu, and theme changes saved to the profile. */
-export default function AuthedShell({ onAdd, topbarExtra }) {
+/** Layout for signed-in pages: shared data, quick-add modal, user menu, theme saved to the profile. */
+export default function AuthedShell() {
   const { user, logout, updateSettings } = useAuth()
   const { theme } = useTheme()
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     if (user && theme !== user.settings.theme) {
@@ -24,5 +27,10 @@ export default function AuthedShell({ onAdd, topbarExtra }) {
     </>
   )
 
-  return <AppLayout onAdd={onAdd} userMenu={userMenu} topbarExtra={topbarExtra} />
+  return (
+    <ReferenceDataProvider>
+      <AppLayout onAdd={() => setAdding(true)} userMenu={userMenu} />
+      {adding && <QuickAddModal onClose={() => setAdding(false)} />}
+    </ReferenceDataProvider>
+  )
 }

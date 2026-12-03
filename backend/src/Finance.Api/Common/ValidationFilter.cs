@@ -22,9 +22,7 @@ public sealed class ValidationFilter(IServiceProvider services) : IAsyncActionFi
             if (result.IsValid)
                 continue;
 
-            var errors = result.Errors
-                .GroupBy(e => ToCamelCase(e.PropertyName))
-                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            var errors = result.ToErrorDictionary();
             context.Result = new BadRequestObjectResult(new ValidationProblemDetails(errors)
             {
                 Title = "Помилка валідації",
@@ -36,7 +34,4 @@ public sealed class ValidationFilter(IServiceProvider services) : IAsyncActionFi
 
         await next();
     }
-
-    private static string ToCamelCase(string name) =>
-        string.IsNullOrEmpty(name) ? name : char.ToLowerInvariant(name[0]) + name[1..];
 }

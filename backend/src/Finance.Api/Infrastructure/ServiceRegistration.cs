@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Finance.Api.Auth;
 using Finance.Api.Common;
 using Finance.Api.Data;
 using Finance.Api.Entities;
+using Finance.Api.Repositories;
 using Finance.Api.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,7 +23,7 @@ public static class ServiceRegistration
     public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddControllers(o => o.Filters.Add<ValidationFilter>())
-            .ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = false);
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddProblemDetails();
         services.AddExceptionHandler<AppExceptionHandler>();
         services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
@@ -47,6 +49,10 @@ public static class ServiceRegistration
             options.UseNpgsql(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<AccountBalanceRepository>();
+        services.AddScoped<AccountService>();
+        services.AddScoped<CategoryService>();
+        services.AddScoped<TransactionService>();
         return services;
     }
 

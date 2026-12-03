@@ -5,7 +5,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddApi(builder.Configuration)
     .AddDataAccess()
-    .AddAuth(builder.Configuration);
+    .AddAuth(builder.Configuration)
+    .AddBackgroundJobs(builder.Configuration);
 
 var app = builder.Build();
 

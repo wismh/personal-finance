@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Finance.Api.Auth;
+using Finance.Api.BackgroundJobs;
 using Finance.Api.Common;
 using Finance.Api.Data;
 using Finance.Api.Entities;
@@ -53,6 +54,24 @@ public static class ServiceRegistration
         services.AddScoped<AccountService>();
         services.AddScoped<CategoryService>();
         services.AddScoped<TransactionService>();
+        services.AddScoped<UserContextService>();
+        services.AddScoped<ExchangeRateRepository>();
+        services.AddScoped<BudgetRepository>();
+        services.AddScoped<BudgetService>();
+        services.AddScoped<DashboardService>();
+        return services;
+    }
+
+    public static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<BackgroundJobSettings>().Bind(configuration.GetSection(BackgroundJobSettings.Section));
+        services.AddHttpClient<NbuRateClient>(c =>
+        {
+            c.BaseAddress = new Uri(configuration["ExchangeRates:NbuBaseUrl"] ?? "https://bank.gov.ua/");
+            c.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddSingleton<ExchangeRateSyncService>();
+        services.AddHostedService(sp => sp.GetRequiredService<ExchangeRateSyncService>());
         return services;
     }
 

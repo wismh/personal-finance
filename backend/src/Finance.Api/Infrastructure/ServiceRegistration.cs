@@ -63,6 +63,7 @@ public static class ServiceRegistration
         services.AddScoped<RecurringService>();
         services.AddScoped<AnalyticsRepository>();
         services.AddScoped<AnalyticsService>();
+        services.AddScoped<ImportService>();
         return services;
     }
 

@@ -1,0 +1,22 @@
+.picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.label {
+  min-width: 130px;
+  text-align: center;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .label {
+    min-width: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .today {
+    display: none;
+  }
+}

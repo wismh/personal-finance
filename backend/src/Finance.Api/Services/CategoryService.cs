@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Services;
 
-public sealed class CategoryService(AppDbContext db, ICurrentUser currentUser)
+public sealed class CategoryService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
     public async Task<IReadOnlyList<CategoryDto>> ListAsync(bool includeArchived, CancellationToken ct) =>
         await db.Categories.AsNoTracking()
@@ -89,8 +89,10 @@ public sealed class CategoryService(AppDbContext db, ICurrentUser currentUser)
         return new DeleteCategoryResult(outcome, moved);
     }
 
-    /// <summary>Hook for rows that reference a category besides transactions (budgets, recurring templates).</summary>
-    private static Task OnArchivingAsync(Category category, CancellationToken ct) => Task.CompletedTask;
+    /// <summary>An archived category is no longer tracked: its open budget is closed.</summary>
+    private Task OnArchivingAsync(Category category, CancellationToken ct) =>
+        db.Budgets.Where(b => b.CategoryId == category.Id && b.ClosedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.ClosedAt, time.GetUtcNow()), ct);
 
     private static Task MoveDependentsAsync(Guid fromId, Guid toId, CancellationToken ct) => Task.CompletedTask;
 

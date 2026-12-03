@@ -94,9 +94,12 @@ public sealed class CategoryService(AppDbContext db, ICurrentUser currentUser, T
         db.Budgets.Where(b => b.CategoryId == category.Id && b.ClosedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(b => b.ClosedAt, time.GetUtcNow()), ct);
 
-    private static Task MoveDependentsAsync(Guid fromId, Guid toId, CancellationToken ct) => Task.CompletedTask;
+    /// <summary>Recurring templates follow their category's operations to the target category.</summary>
+    private Task MoveDependentsAsync(Guid fromId, Guid toId, CancellationToken ct) =>
+        db.RecurringTemplates.Where(r => r.CategoryId == fromId).ExecuteUpdateAsync(s => s.SetProperty(r => r.CategoryId, toId), ct);
 
-    private static Task<bool> HasDependentsAsync(Guid id, CancellationToken ct) => Task.FromResult(false);
+    /// <summary>A category used by a recurring template is archived rather than deleted, like one with operations.</summary>
+    private Task<bool> HasDependentsAsync(Guid id, CancellationToken ct) => db.RecurringTemplates.AnyAsync(r => r.CategoryId == id, ct);
 
     private static Task RemoveDependentsAsync(Guid id, CancellationToken ct) => Task.CompletedTask;
 

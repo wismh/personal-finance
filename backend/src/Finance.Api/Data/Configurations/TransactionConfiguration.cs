@@ -36,6 +36,9 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
             .HasPrincipalKey(c => new { c.Id, c.UserId })
             .OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<RecurringTemplate>().WithMany().HasForeignKey(t => t.RecurringTemplateId).OnDelete(DeleteBehavior.SetNull);
+        // Re-running the recurring job can never book the same occurrence twice.
+        b.HasIndex(t => new { t.RecurringTemplateId, t.OccurrenceDate }).IsUnique();
 
         // The composite foreign keys above also create indexes (account_id, user_id) and (to_account_id, user_id),
         // which serve lookups by account_id / to_account_id.

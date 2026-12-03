@@ -73,3 +73,13 @@ export function parseAmount(input) {
   if (!/^-?\d+(\.\d+)?$/.test(normalized)) return Number.NaN
   return Number(normalized)
 }
+
+/** Ukrainian plural form: plural(2, ['операція', 'операції', 'операцій']) -> "операції". */
+export function plural(n, [one, few, many]) {
+  const abs = Math.abs(n) % 100
+  const last = abs % 10
+  if (abs > 10 && abs < 20) return many
+  if (last === 1) return one
+  if (last >= 2 && last <= 4) return few
+  return many
+}

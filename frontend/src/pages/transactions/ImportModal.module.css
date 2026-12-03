@@ -1,0 +1,51 @@
+.grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.mapping {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.mapping legend {
+  padding: 0 var(--space-1);
+}
+
+.summary {
+  font-size: var(--font-size-sm);
+}
+
+.tableWrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tableWrap thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+
+.invalid td {
+  color: var(--text-muted);
+}
+
+.duplicate {
+  background: var(--warning-soft);
+}
+
+.error {
+  display: block;
+  color: var(--expense);
+  font-size: var(--font-size-xs);
+}

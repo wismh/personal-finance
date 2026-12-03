@@ -221,6 +221,89 @@ namespace Finance.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Finance.Api.Entities.RecurringTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("frequency");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateOnly>("NextRunDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_run_date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recurring_templates");
+
+                    b.HasIndex("NextRunDate")
+                        .HasDatabaseName("ix_recurring_templates_next_run_date")
+                        .HasFilter("is_active");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_recurring_templates_user_id");
+
+                    b.HasIndex("AccountId", "UserId")
+                        .HasDatabaseName("ix_recurring_templates_account_id_user_id");
+
+                    b.HasIndex("CategoryId", "UserId")
+                        .HasDatabaseName("ix_recurring_templates_category_id_user_id");
+
+                    b.ToTable("recurring_templates", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_recurring_templates_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_recurring_templates_frequency", "frequency IN ('Weekly', 'Monthly')");
+
+                            t.HasCheckConstraint("ck_recurring_templates_type", "type IN ('Income', 'Expense')");
+                        });
+                });
+
             modelBuilder.Entity("Finance.Api.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -313,6 +396,14 @@ namespace Finance.Api.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<DateOnly?>("OccurrenceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("occurrence_date");
+
+                    b.Property<Guid?>("RecurringTemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurring_template_id");
+
                     b.Property<Guid?>("ToAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("to_account_id");
@@ -340,6 +431,10 @@ namespace Finance.Api.Data.Migrations
 
                     b.HasIndex("CategoryId", "UserId")
                         .HasDatabaseName("ix_transactions_category_id_user_id");
+
+                    b.HasIndex("RecurringTemplateId", "OccurrenceDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_transactions_recurring_template_id_occurrence_date");
 
                     b.HasIndex("ToAccountId", "UserId")
                         .HasDatabaseName("ix_transactions_to_account_id_user_id");
@@ -476,6 +571,36 @@ namespace Finance.Api.Data.Migrations
                         .HasConstraintName("fk_categories_users_user_id");
                 });
 
+            modelBuilder.Entity("Finance.Api.Entities.RecurringTemplate", b =>
+                {
+                    b.HasOne("Finance.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recurring_templates_users_user_id");
+
+                    b.HasOne("Finance.Api.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recurring_templates_accounts_account_id_user_id");
+
+                    b.HasOne("Finance.Api.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recurring_templates_categories_category_id_user_id");
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Finance.Api.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Finance.Api.Entities.User", null)
@@ -488,6 +613,12 @@ namespace Finance.Api.Data.Migrations
 
             modelBuilder.Entity("Finance.Api.Entities.Transaction", b =>
                 {
+                    b.HasOne("Finance.Api.Entities.RecurringTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("RecurringTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_transactions_recurring_templates_recurring_template_id");
+
                     b.HasOne("Finance.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

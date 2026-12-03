@@ -160,7 +160,7 @@ public sealed class TransactionService(
         t.Category != null ? t.Category.Icon : null,
         t.Category != null ? t.Category.Color : null,
         t.Description,
-        false,
+        t.RecurringTemplateId != null,
         t.CreatedAt));
 
     private static string EscapeLike(string value) =>

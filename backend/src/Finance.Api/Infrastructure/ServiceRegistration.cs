@@ -61,6 +61,8 @@ public static class ServiceRegistration
         services.AddScoped<DashboardService>();
         services.AddScoped<RecurringTransactionProcessor>();
         services.AddScoped<RecurringService>();
+        services.AddScoped<AnalyticsRepository>();
+        services.AddScoped<AnalyticsService>();
         return services;
     }
 

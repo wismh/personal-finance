@@ -21,16 +21,7 @@ public sealed class DashboardService(
         var (from, to) = BudgetProgress.MonthRange(year, m);
         var settings = await userContext.SettingsAsync(ct);
         var today = await userContext.TodayAsync(ct);
-
-        // Total balance: each account in its own currency, converted at today's rate.
-        var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.CreatedAt).ToListAsync(ct);
-        var balanceRows = await balances.GetAllAsync(currentUser.UserId, ct);
-        var converter = await rates.ConverterForAsync(today, ct);
-        var accountDtos = accounts.Select(a =>
-        {
-            var balance = balanceRows.TryGetValue(a.Id, out var row) ? row.Balance : a.InitialBalance;
-            return new DashboardAccountDto(a.Id, a.Name, a.Currency, balance, converter.Convert(balance, a.Currency, settings.BaseCurrency, today), a.IsArchived);
-        }).ToList();
+        var accountDtos = await AccountsInBaseAsync(settings.BaseCurrency, today, ct);
 
         var totals = await MonthTotalsAsync(settings.BaseCurrency, from, to, ct);
         return new DashboardDto(
@@ -43,6 +34,19 @@ public sealed class DashboardService(
             totals.Expense,
             totals.Income - totals.Expense,
             accountDtos);
+    }
+
+    /// <summary>Every account's balance in its own currency and converted to the base currency at today's rate.</summary>
+    public async Task<IReadOnlyList<DashboardAccountDto>> AccountsInBaseAsync(string baseCurrency, DateOnly today, CancellationToken ct)
+    {
+        var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.CreatedAt).ToListAsync(ct);
+        var balanceRows = await balances.GetAllAsync(currentUser.UserId, ct);
+        var converter = await rates.ConverterForAsync(today, ct);
+        return accounts.Select(a =>
+        {
+            var balance = balanceRows.TryGetValue(a.Id, out var row) ? row.Balance : a.InitialBalance;
+            return new DashboardAccountDto(a.Id, a.Name, a.Currency, balance, converter.Convert(balance, a.Currency, baseCurrency, today), a.IsArchived);
+        }).ToList();
     }
 
     private async Task<(decimal Income, decimal Expense, bool MissingRates)> MonthTotalsAsync(string baseCurrency, DateOnly from, DateOnly to, CancellationToken ct)

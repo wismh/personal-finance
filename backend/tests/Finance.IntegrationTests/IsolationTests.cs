@@ -51,4 +51,26 @@ public sealed class IsolationTests(ApiFactory factory)
         Assert.Equal(90m, Assert.Single(aliceAccounts).Balance);
         Assert.Equal("Alice card", aliceAccounts[0].Name);
     }
+
+    [Fact]
+    public async Task Analytics_endpoints_only_aggregate_the_current_users_data()
+    {
+        var alice = await factory.RegisterUserAsync();
+        var bob = await factory.RegisterUserAsync();
+        var account = await alice.CreateAccountAsync("Alice card", "UAH", 1_000m);
+        await alice.AddIncomeAsync(account.Id, 500m, Day);
+        await alice.AddExpenseAsync(account.Id, 200m, Day);
+        const string period = "from=2026-03-01&to=2026-03-31";
+
+        var aliceSummary = await alice.Client.GetAsync<AnalyticsSummaryDto>($"/api/analytics/summary?{period}");
+        Assert.Equal((500m, 200m, 1_300m), (aliceSummary.Income, aliceSummary.Expense, aliceSummary.TotalBalance));
+
+        var summary = await bob.Client.GetAsync<AnalyticsSummaryDto>($"/api/analytics/summary?{period}");
+        Assert.Equal((0m, 0m, 0m, 0), (summary.Income, summary.Expense, summary.TotalBalance, summary.TransactionCount));
+        Assert.Empty(await bob.Client.GetAsync<List<CategoryBreakdownDto>>($"/api/analytics/categories?{period}"));
+        Assert.Empty(await bob.Client.GetAsync<List<CategoryBreakdownDto>>($"/api/analytics/categories?{period}&type=Income"));
+        var series = await bob.Client.GetAsync<TimeseriesDto>($"/api/analytics/timeseries?{period}&granularity=Day");
+        Assert.All(series.Points, p => Assert.Equal((0m, 0m), (p.Income, p.Expense)));
+        Assert.Empty(await bob.Client.GetAsync<List<TopExpenseDto>>($"/api/analytics/top-expenses?{period}"));
+    }
 }

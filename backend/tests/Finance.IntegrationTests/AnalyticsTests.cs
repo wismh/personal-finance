@@ -9,9 +9,9 @@ public sealed class AnalyticsTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string February = "from=2026-02-01&to=2026-02-28";
 
-    public Task InitializeAsync() => TestRates.SeedAsync(factory);
+    public ValueTask InitializeAsync() => new(TestRates.SeedAsync(factory));
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     /// <summary>
     /// February 2026 (USD = 40 UAH): salary 30 000 UAH + 500 USD; expenses 6 000 UAH food, 100 USD food, 2 000 UAH cafe;

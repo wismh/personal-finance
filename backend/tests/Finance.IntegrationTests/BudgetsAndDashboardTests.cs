@@ -13,9 +13,9 @@ namespace Finance.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public sealed class BudgetsAndDashboardTests(ApiFactory factory) : IAsyncLifetime
 {
-    public Task InitializeAsync() => TestRates.SeedAsync(factory);
+    public ValueTask InitializeAsync() => new(TestRates.SeedAsync(factory));
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Budget_progress_converts_foreign_expenses_at_the_operation_date_and_ignores_transfers_and_other_months()

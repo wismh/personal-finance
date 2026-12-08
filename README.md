@@ -1,6 +1,6 @@
 # Finance: Personal Budget & Analytics
 
-A full-stack web application for tracking personal finances across several currencies, built with **ASP.NET Core (.NET 10)**, **PostgreSQL 17** and **React 19**. It records income, expenses and transfers between accounts, keeps monthly budgets per category, books recurring payments in the background and turns everything into analytics written in plain SQL.
+A full-stack web application for tracking personal finances across several currencies, built with **ASP.NET Core (.NET 10)**, **PostgreSQL 18** and **React 19**. It records income, expenses and transfers between accounts, keeps monthly budgets per category, books recurring payments in the background and turns everything into analytics written in plain SQL.
 
 The project is a portfolio-grade, production-ready MVP. Balances are never stored but computed from operations, data integrity is enforced by the database itself (`CHECK` constraints, composite foreign keys, unique indexes), every user sees only their own data, and the frontend is hand-written HTML5 and CSS3 with no UI kit. The interface is in Ukrainian, has light and dark themes and a mobile layout, and a one-click demo account with six months of realistic data.
 
@@ -61,7 +61,7 @@ flowchart LR
         Services --> Dapper["Dapper<br/>(analytics, balances)"]
         Jobs["BackgroundService:<br/>NBU rates, recurring payments"]
     end
-    DB[("PostgreSQL 17")]
+    DB[("PostgreSQL 18")]
     NBU["bank.gov.ua"]
 
     SPA --> Static

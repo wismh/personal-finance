@@ -1,66 +1,95 @@
-# Finance — облік особистих фінансів і бюджетів
+# Finance: Personal Budget & Analytics
 
-Вебзастосунок для обліку доходів і витрат у кількох валютах. Має бюджети з прогресом, регулярні платежі, аналітику на чистому SQL та імпорт і експорт CSV. Це портфоліо-проєкт рівня production-ready MVP. Повний план — у [`Docs/project-plan.md`](Docs/project-plan.md), а відхилення від нього з причинами — у [`Docs/decisions.md`](Docs/decisions.md).
+A full-stack web application for tracking personal finances across several currencies, built with **ASP.NET Core (.NET 10)**, **PostgreSQL 17** and **React 19**. It records income, expenses and transfers between accounts, keeps monthly budgets per category, books recurring payments in the background and turns everything into analytics written in plain SQL.
 
-| Огляд | Аналітика |
-|---|---|
-| ![Дашборд](Docs/screenshots/dashboard.jpg) | ![Аналітика](Docs/screenshots/analytics.jpg) |
-| **Темна тема** | **Бюджети** |
-| ![Аналітика, темна тема](Docs/screenshots/analytics-dark.jpg) | ![Бюджети, темна тема](Docs/screenshots/budgets-dark.jpg) |
+The project is a portfolio-grade, production-ready MVP. Balances are never stored but computed from operations, data integrity is enforced by the database itself (`CHECK` constraints, composite foreign keys, unique indexes), every user sees only their own data, and the frontend is hand-written HTML5 and CSS3 with no UI kit. The interface is in Ukrainian, has light and dark themes and a mobile layout, and a one-click demo account with six months of realistic data.
 
-<img src="Docs/screenshots/mobile-dashboard.jpg" alt="Мобільна версія" width="240">
+![Dashboard](screenshots/dashboard.png)
 
-## Можливості
+## Features
 
-- **Рахунки** у різних валютах (UAH, USD, EUR, PLN, GBP, CHF). Баланс не зберігається, а обчислюється з операцій. Рахунки можна архівувати.
-- **Операції**: доходи, витрати й перекази між рахунками, зокрема з різною валютою. Є фільтри, пошук, сортування й пагінація. Модалка швидкого додавання пам'ятає останні категорії.
-- **Категорії** з іконками й кольорами. Категорію з операціями можна заархівувати або перенести її операції в іншу.
-- **Мультивалютність**: курси НБУ завантажуються фоновим сервісом. Суми конвертуються в базову валюту за курсом на дату операції.
-- **Бюджети** на місяць для категорій витрат. Статус «попередження» вмикається від 80%, «перевищено» — понад 100%.
-- **Регулярні платежі** (щотижня або щомісяця) створюються фоновим сервісом. Повторні запуски не дублюють операцій, пропущені дні наздоганяються, а платіж «31 числа» в коротких місяцях припадає на останній день.
-- **Аналітика**: дохід, витрати й cash flow, структура по категоріях (donut), динаміка по днях або місяцях (стовпці чи лінії), топ-5 витрат. Перекази в ці показники не входять.
-- **CSV**: експорт відфільтрованих операцій для Excel (UTF-8 з BOM, роздільник `;`). Імпорт іде у два кроки: попередній перегляд із помилками по рядках і позначками ймовірних дублікатів, потім імпорт обраних рядків однією транзакцією.
-- **Інтерфейс**: світла й темна тема, адаптивна верстка з нижньою навігацією на мобільних, доступність (фокус у модалках, `Esc`, підписи полів, таблиці-дублікати графіків для скрінрідерів).
+- **Accounts.** Cash, debit and credit cards, savings, each in its own currency (UAH, USD, EUR, PLN, GBP, CHF). Balances are computed from operations, so they can never drift. Archived accounts keep their history.
+- **Operations.** Income, expenses and transfers, including transfers between currencies with both amounts recorded. Filters, search, sorting and server-side paging. The quick-add modal opens with focus on the amount and remembers recent categories.
+- **Multi-currency.** NBU exchange rates are loaded by a background service; totals are converted to the user's base currency at the rate of each operation's date.
+- **Budgets.** Monthly limits per expense category with live progress, a warning from 80% and an overrun state above 100%.
+- **Recurring payments.** Weekly or monthly templates booked automatically. Idempotent (restarts never duplicate an operation), missed runs are caught up, and "the 31st" falls on the last day of shorter months.
+- **Analytics.** Income, expenses and cash flow for any period, spending structure by category (donut), daily or monthly dynamics (bars or lines), top-5 expenses. Transfers are excluded from income and expenses.
+- **CSV import & export.** Excel-friendly export (UTF-8 with BOM, `;` separator, formula-injection safe). Two-step import with a per-row error preview, duplicate detection and an all-or-nothing commit; Windows-1251 bank exports are read too.
+- **Security.** Short-lived JWT access tokens kept in memory only, rotating refresh tokens in an `httpOnly` cookie with reuse detection, PBKDF2 password hashes, rate limiting on auth endpoints.
+- **Accessible UI.** Light and dark themes, mobile layout with bottom navigation, focus trapping in modals, `Esc` to close, labelled fields, and table equivalents for every chart.
 
-## Архітектура
+## Screenshots
+
+### Analytics
+
+![Analytics](screenshots/analytics.png)
+
+### Dark theme
+
+![Analytics in the dark theme](screenshots/analytics-dark.png)
+
+### Operations
+
+![Operations with filters](screenshots/transactions.png)
+
+### Quick add
+
+![Quick-add modal](screenshots/quick-add.png)
+
+### Budgets
+
+![Budgets](screenshots/budgets.png)
+
+### Mobile
+
+<img src="screenshots/mobile-dashboard.png" alt="Mobile dashboard" width="300">
+
+## How it works
 
 ```mermaid
 flowchart LR
     subgraph Browser
-        SPA["React SPA<br/>(Vite, CSS Modules, SVG-графіки)"]
+        SPA["React SPA<br/>(Vite, CSS Modules, SVG charts)"]
     end
     subgraph web["web: nginx"]
-        Static["статичні файли"]
-        Proxy["/api → проксі"]
+        Static["static files"]
+        Proxy["/api → proxy"]
     end
     subgraph api["api: ASP.NET Core (.NET 10)"]
         Controllers --> Services
-        Services --> EF["EF Core<br/>(CRUD, міграції)"]
-        Services --> Dapper["Dapper<br/>(аналітика, баланси)"]
-        Jobs["BackgroundService:<br/>курси НБУ, регулярні платежі"]
+        Services --> EF["EF Core<br/>(CRUD, migrations)"]
+        Services --> Dapper["Dapper<br/>(analytics, balances)"]
+        Jobs["BackgroundService:<br/>NBU rates, recurring payments"]
     end
     DB[("PostgreSQL 17")]
     NBU["bank.gov.ua"]
 
     SPA --> Static
-    SPA -- "JSON + refresh-cookie" --> Proxy --> Controllers
+    SPA -- "JSON + refresh cookie" --> Proxy --> Controllers
     EF --> DB
     Dapper --> DB
     Jobs --> DB
     Jobs --> NBU
 ```
 
-- **Бекенд** (`backend/src/Finance.Api`) має шари `Controllers → Services → Repositories / DbContext`, а також `Entities`, `DTOs`, `Validators` (FluentValidation) і `Domain`. У `Domain` лежить чиста логіка без залежностей: конвертація валют, розклад регулярних платежів, прогрес бюджету, парсинг CSV. Помилки повертаються як `ProblemDetails` (RFC 9457). OpenAPI-специфікація доступна на `/openapi/v1.json`, Swagger UI — на `/swagger`.
-- **Аутентифікація**:
-  - access-токен JWT живе 15 хв і на фронтенді зберігається лише в пам'яті;
-  - refresh-токен живе 14 днів у cookie `httpOnly; Secure; SameSite=Strict`, у БД зберігається тільки його SHA-256-хеш;
-  - при кожному оновленні токен ротується, а повторне використання старого відкликає всю сесію;
-  - паролі хешуються через PBKDF2 (`PasswordHasher`), на `/api/auth/*` діє rate limiting.
-- **Ізоляція користувачів**: EF Core має global query filter за `user_id`. Кожен Dapper-запит фільтрує за `user_id` явно, і для кожного аналітичного ендпоінту є тест ізоляції. Складені зовнішні ключі `(id, user_id)` не дають базі зберегти посилання на рахунок чи категорію іншого користувача.
-- **Фронтенд** (`frontend/`) — React 19 і React Router без UI-бібліотек. Стилі — CSS Modules плюс CSS-змінні дизайн-системи (`src/styles/global.css`). Графіки — власні SVG-компоненти. API-клієнт сам оновлює токен і об'єднує паралельні оновлення в один запит.
-- **Один origin**: nginx віддає SPA і проксіює `/api` на бекенд, тож cookie лишається first-party, а `SameSite=Strict` працює.
+The API follows a layered design: `Controllers → Services → Repositories / DbContext`, with `DTOs`, FluentValidation validators and a dependency-free `Domain` folder for pure logic (currency conversion, recurrence schedule, budget progress, CSV parsing). Errors are returned as `ProblemDetails` (RFC 9457); the OpenAPI document is served at `/openapi/v1.json` and Swagger UI at `/swagger`. nginx serves the SPA and proxies `/api` from the same origin, so the refresh cookie stays first-party and `SameSite=Strict` works.
 
-### Схема бази даних
+### Money and balances
+
+- Amounts are `NUMERIC(18,2)` and always positive; the operation type gives the direction (`CHECK (amount > 0)`).
+- A transfer is one row with `account_id → to_account_id` and both `amount` and `to_amount`, so a currency exchange keeps the real bank rate. A `CHECK` makes sure a transfer has a target account and no category, and income or expense the opposite.
+- The balance of an account is `initial_balance + incoming − outgoing`, computed in SQL. There is no balance column to fall out of sync or to race on.
+- Operation dates are `date`, not timestamps, so month boundaries for budgets never shift with time zones.
+
+### Exchange rates
+
+All rates are stored as `X → UAH`, the way the National Bank of Ukraine publishes them. A cross rate (EUR → USD) goes through the hryvnia. The same rule exists twice, in C# and as the SQL function `convert_amount()` used by aggregate queries, and an integration test checks that both agree.
+
+### Data isolation
+
+EF Core applies a global query filter on `user_id`. Dapper queries bypass it, so each one filters by `user_id` explicitly, and every analytics endpoint has a test proving that one user cannot see another's data. Composite foreign keys `(id, user_id)` stop the database from storing a reference to another user's account or category.
+
+### Database schema
 
 ```mermaid
 erDiagram
@@ -80,7 +109,7 @@ erDiagram
 
     users { uuid id PK; text email UK; text password_hash; timestamptz created_at }
     user_settings { uuid user_id PK,FK; text base_currency; text time_zone; text date_format; text theme }
-    refresh_tokens { uuid id PK; uuid user_id FK; text token_hash UK; uuid family_id; timestamptz expires_at; timestamptz revoked_at; xid xmin }
+    refresh_tokens { uuid id PK; uuid user_id FK; text token_hash UK; uuid family_id; timestamptz expires_at; timestamptz revoked_at }
     accounts { uuid id PK; uuid user_id FK; text name; text type; char3 currency; numeric initial_balance; bool is_archived }
     categories { uuid id PK; uuid user_id FK; text name; text type; text icon; text color; bool is_archived }
     transactions { uuid id PK; uuid user_id FK; text type; uuid account_id FK; uuid to_account_id FK; uuid category_id FK; numeric amount; numeric to_amount; date date; text description; uuid recurring_template_id FK; date occurrence_date }
@@ -89,55 +118,37 @@ erDiagram
     exchange_rates { date date PK; text from_currency PK; text to_currency PK; numeric rate; text source }
 ```
 
-**Ключові обмеження:**
-- `CHECK`:
-  - сума більша за нуль;
-  - у переказу є рахунок отримувача й немає категорії, у доходу чи витрати — навпаки;
-  - перекази лише між різними рахунками.
-- Унікальні індекси:
-  - один відкритий бюджет на категорію;
-  - `(recurring_template_id, occurrence_date)`, щоб регулярний платіж не дублювався.
-- Індекси під фільтри `(user_id, date)`.
-- SQL-функція `convert_amount()` конвертує суми в агрегатах через гривню як базу (див. `decisions.md`, п. 1).
+A unique index on `(recurring_template_id, occurrence_date)` together with `INSERT … ON CONFLICT DO NOTHING` makes recurring booking idempotent, even when the background service and the "run now" button race.
 
-## Запуск
+## Run
 
-### Docker (усе одною командою)
+### Docker
 
-Потрібен Docker з Compose v2.
+Requires Docker with Compose v2.
 
 ```powershell
 docker compose up --build
 ```
 
-| Сервіс | Адреса |
+| Service | Address |
 |---|---|
-| Застосунок (nginx + SPA) | http://localhost:8080 |
-| API напряму, Swagger UI | http://localhost:5080/swagger |
-| PostgreSQL | `localhost:5433`, БД/користувач/пароль `finance` |
+| App (nginx + SPA) | http://localhost:8080 |
+| API directly, Swagger UI | http://localhost:5080/swagger |
+| PostgreSQL | `localhost:5433`, database / user / password `finance` |
 
-Під час старту застосовуються міграції й створюється демо-акаунт. Значення за замовчуванням підходять лише для локального запуску. Щоб їх змінити, скопіюйте `.env.example` у `.env` і задайте `JWT_SIGNING_KEY` (32+ байти), `POSTGRES_PASSWORD` та `SEED_DEMO`.
+Migrations run and the demo account is created on start-up. The defaults are for local use only: copy `.env.example` to `.env` to set `JWT_SIGNING_KEY` (32+ bytes), `POSTGRES_PASSWORD` and `SEED_DEMO`.
 
-### Демо-акаунт
+### Demo account
 
-| Email | Пароль |
+| Email | Password |
 |---|---|
 | `demo@finance.local` | `Demo1234` |
 
-Сторінка входу показує кнопку **«Увійти в демо»**, коли сервер запущено з `Seed__Demo=true`.
+The login page shows a **«Увійти в демо»** (log in to demo) button when the server runs with `Seed__Demo=true`. The seed creates four accounts in UAH and USD, about 200 operations over the last six months, five recurring payments booked by the real recurring processor, four budgets and fallback USD/EUR rates for when the NBU is unreachable. It is idempotent and relative to today, so the demo always shows the latest half-year.
 
-Сід створює:
-- 4 рахунки в UAH і USD;
-- близько 190 операцій за останні 6 місяців, включно з поточним;
-- 5 регулярних платежів (зарплата, оренда, інтернет, Netflix, Spotify), які проводить справжній обробник регулярних операцій;
-- 4 бюджети;
-- резервні курси USD і EUR на випадок, коли НБУ недоступний.
+### Local development
 
-Справжні курси НБУ ці резервні не перезаписують, а замінюють, щойно їх завантажить фоновий сервіс. Сід ідемпотентний: якщо демо-користувач уже існує, нічого не відбувається.
-
-### Локальна розробка
-
-Потрібні .NET SDK 10, Node.js 24 і Docker (для БД та інтеграційних тестів).
+Requires .NET SDK 10, Node.js 24 and Docker (for the database and integration tests).
 
 ```powershell
 docker compose up -d db
@@ -151,15 +162,51 @@ cd backend; dotnet run --project src/Finance.Api --launch-profile http
 cd frontend; npm ci; npm run dev
 ```
 
-Фронтенд працює на http://localhost:5173 і проксіює `/api` на `localhost:5080`. Бекенд у Development бере ключ JWT з `appsettings.Development.json`. Демо-дані в dev вмикаються змінною `Seed__Demo=true`.
+The frontend runs at http://localhost:5173 and proxies `/api` to `localhost:5080`. In Development the API takes the JWT key from `appsettings.Development.json`.
 
-Нова міграція (`dotnet-ef` — локальний інструмент із маніфесту):
+New migration (`dotnet-ef` is a local tool from the manifest):
 
 ```powershell
 cd backend; dotnet tool restore; dotnet ef migrations add <Name> -p src/Finance.Api -o Data/Migrations
 ```
 
-## Тести
+## Deploy
+
+The repository is ready for [Render](https://render.com) through the [`render.yaml`](render.yaml) Blueprint: managed PostgreSQL, the API and the web container.
+
+1. Render Dashboard → **New → Blueprint** → pick this repository. Render creates `finance-db`, `finance-api` and `finance-web` and generates `Jwt__SigningKey`.
+2. After the first deploy, open `finance-web` → Environment, set `API_UPSTREAM` to the public API address (for example `https://finance-api.onrender.com`) and redeploy.
+
+The API accepts both an Npgsql connection string and a `postgres://user:pass@host:port/db` URL. Any host that runs two containers (`backend/Dockerfile`, `frontend/Dockerfile`) and PostgreSQL works the same way: the API needs `ConnectionStrings__Default`, `Jwt__SigningKey`, `Database__MigrateOnStartup=true` and `Seed__Demo`, the web container needs `API_UPSTREAM`.
+
+## Project layout
+
+```
+backend/
+  src/Finance.Api/
+    Controllers/          REST endpoints
+    Services/             business logic, transactions
+    Repositories/         EF Core and Dapper data access
+    Data/                 DbContext, entity configurations, migrations, demo seed
+    Domain/               pure logic: currencies, budgets, recurrence, CSV
+    BackgroundJobs/       NBU rate sync, recurring payments
+    Auth/                 JWT, refresh tokens, rate limiting
+  tests/
+    Finance.UnitTests/         pure logic and validators
+    Finance.IntegrationTests/  API against real PostgreSQL (Testcontainers)
+frontend/
+  src/api/                API client with token refresh
+  src/auth/  src/theme/   session and theme contexts
+  src/components/         layout, UI primitives, SVG charts, transaction forms
+  src/pages/              Dashboard, Operations, Budgets, Analytics, Accounts, ...
+  src/styles/             design tokens (CSS custom properties)
+screenshots/              images used in this README
+docker-compose.yml        db + api + web
+render.yaml               Render Blueprint
+.github/workflows/ci.yml  CI
+```
+
+## Tests
 
 ```powershell
 cd backend; dotnet test
@@ -169,56 +216,8 @@ cd backend; dotnet test
 cd frontend; npm run lint; npm test; npm run build
 ```
 
-- **Юніт-тести бекенду** (`tests/Finance.UnitTests`) покривають:
-  - політику refresh-токенів;
-  - конвертацію валют і прогрес бюджету;
-  - розклад регулярних платежів (31-ше число, високосний лютий, наздоганяння);
-  - CSV: читання, формати сум і дат, мапінг колонок, дублікати, запис, round-trip;
-  - валідатори;
-  - розбір connection string.
-- **Інтеграційні тести** (`tests/Finance.IntegrationTests`) запускаються через `WebApplicationFactory` проти справжнього PostgreSQL у Testcontainers, тому потрібен запущений Docker. Вони покривають:
-  - auth і ротацію токенів;
-  - баланси й перекази;
-  - ізоляцію користувачів у кожному ендпоінті, зокрема в Dapper-аналітиці;
-  - бюджети й дашборд;
-  - ідемпотентність регулярних платежів;
-  - імпорт і експорт CSV;
-  - демо-сид.
-- **Фронтенд** (Vitest + React Testing Library) покриває:
-  - API-клієнт (оновлення токена, помилки);
-  - форму операції, модалки, сторінку входу;
-  - модалку імпорту, форму регулярного платежу;
-  - графіки та утиліти форматування.
+- **Backend unit tests** (xUnit, no mocks) cover the refresh-token policy, currency conversion, budget progress, the recurrence schedule (the 31st, leap February, catching up), CSV reading and writing, and validators.
+- **Integration tests** run the API through `WebApplicationFactory` against a real PostgreSQL in Testcontainers, so Docker must be running. They cover auth and token rotation, balances and transfers, user isolation on every endpoint including Dapper analytics, budgets and the dashboard, recurring idempotency, CSV import and export, and the demo seed.
+- **Frontend tests** (Vitest + React Testing Library) cover the API client, the operation form, modals, the login page, CSV import, recurring templates, charts and formatting.
 
-CI (`.github/workflows/ci.yml`, GitHub Actions) на кожен PR і push у `main`/`dev` запускає `dotnet format --verify-no-changes`, збірку, юніт- та інтеграційні тести, а для фронтенду — `npm ci`, лінтер, тести й білд.
-
-## Деплой
-
-Репозиторій готовий до деплою на [Render](https://render.com) через Blueprint [`render.yaml`](render.yaml): керований PostgreSQL, API (Docker) і web (nginx, Docker). Живого деплою поки немає: його запускає власник репозиторію.
-
-1. Запуште репозиторій на GitHub.
-2. Render Dashboard → **New → Blueprint** → виберіть репозиторій. Render створить `finance-db`, `finance-api` і `finance-web` та згенерує `Jwt__SigningKey`.
-3. Після першого деплою відкрийте `finance-web` → Environment і задайте `API_UPSTREAM` = публічна адреса API, наприклад `https://finance-api.onrender.com`. Потім зробіть redeploy.
-4. Відкрийте адресу `finance-web`. Демо-акаунт створюється автоматично (`Seed__Demo=true`). Вимкніть його, якщо демо не потрібне.
-
-Нотатки:
-- API приймає і звичайний Npgsql connection string, і URL `postgres://user:pass@host:port/db`, який дають хостинги. Для URL за замовчуванням вмикається `SSL Mode=Require`.
-- Те саме підходить для Fly.io чи Railway. Потрібні два контейнери (`backend/Dockerfile`, `frontend/Dockerfile`) і PostgreSQL. Змінні API: `ConnectionStrings__Default`, `Jwt__SigningKey`, `Database__MigrateOnStartup=true`, `Seed__Demo`. Змінна web: `API_UPSTREAM`.
-- Безкоштовні інстанси Render засинають без трафіку, тож перший запит після паузи триває довше.
-
-## Структура репозиторію
-
-```
-backend/
-  src/Finance.Api/          ASP.NET Core API
-    Controllers/ Services/ Repositories/ Data/ (DbContext, конфігурації, міграції, seed)
-    Domain/                 чиста логіка: валюти, бюджети, регулярні платежі, CSV
-    BackgroundJobs/         курси НБУ, регулярні платежі
-  tests/Finance.UnitTests/ tests/Finance.IntegrationTests/
-frontend/
-  src/api/ auth/ data/      клієнт API, сесія, спільні довідники
-  src/components/           layout, ui, charts, transactions
-  src/pages/                сторінки
-Docs/                       план, рішення, скріншоти
-docker-compose.yml  render.yaml  .github/workflows/ci.yml
-```
+GitHub Actions runs `dotnet format --verify-no-changes`, the build and all backend tests, then `npm ci`, lint, tests and the production build of the frontend on every pull request and push to `main` and `dev`.

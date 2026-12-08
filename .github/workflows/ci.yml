@@ -24,9 +24,9 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -c Release
       - name: Unit tests
-        run: dotnet test tests/Finance.UnitTests --no-build -c Release
+        run: dotnet test --project tests/Finance.UnitTests --no-build -c Release
       - name: Integration tests (Testcontainers)
-        run: dotnet test tests/Finance.IntegrationTests --no-build -c Release
+        run: dotnet test --project tests/Finance.IntegrationTests --no-build -c Release
 
   frontend:
     name: Frontend (lint, tests, build)

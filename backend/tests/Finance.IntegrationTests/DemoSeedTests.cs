@@ -11,10 +11,10 @@ namespace Finance.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public sealed class DemoSeedTests(ApiFactory factory) : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>The exchange rate table is shared by all tests: drop the demo's fallback rates so other tests see only TestRates.</summary>
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await using var connection = new NpgsqlConnection(factory.ConnectionString);
         await connection.OpenAsync();

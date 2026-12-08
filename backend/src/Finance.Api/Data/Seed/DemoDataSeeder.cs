@@ -32,6 +32,7 @@ public sealed class DemoDataSeeder(
     ILogger<DemoDataSeeder> logger)
 {
     private const int Months = 6;
+    private const decimal CashWithdrawal = 2_000m;
     private readonly Random _random = new(2026);
 
     public async Task SeedAsync(DemoSettings settings, CancellationToken ct)
@@ -97,14 +98,27 @@ public sealed class DemoDataSeeder(
             });
         }
 
+        // Cash is spent only while it covers the purchase, and topped up from the card once a month,
+        // so the demo never shows a negative cash balance (cash cannot go below zero in real life).
+        var cashBalance = cash.InitialBalance;
         for (var month = start; month <= today; month = month.AddMonths(1))
         {
             var days = DateTime.DaysInMonth(month.Year, month.Month);
             DateOnly Day(int d) => month.AddDays(Math.Min(d, days) - 1);
             DateOnly AnyDay() => Day(_random.Next(1, days + 1));
 
+            Add(TransactionType.Transfer, card, CashWithdrawal, Day(1), null, "Зняття готівки", cash, CashWithdrawal);
+            cashBalance += CashWithdrawal;
+
+            // Days only grow inside this loop, so the running cash balance follows the real order of operations.
             for (var d = 1 + _random.Next(3); d <= days; d += 2 + _random.Next(3))
-                Add(TransactionType.Expense, _random.Next(5) == 0 ? cash : card, Amount(250, 1_900), Day(d), Cat("Продукти"), Pick("Сільпо", "АТБ", "Novus", "Фора", "Ринок"));
+            {
+                var amount = Amount(250, 1_900);
+                var payWithCash = _random.Next(5) == 0 && cashBalance >= amount;
+                if (payWithCash && Day(d) <= today)
+                    cashBalance -= amount;
+                Add(TransactionType.Expense, payWithCash ? cash : card, amount, Day(d), Cat("Продукти"), Pick("Сільпо", "АТБ", "Novus", "Фора", "Ринок"));
+            }
             for (var i = 0; i < 5 + _random.Next(4); i++)
                 Add(TransactionType.Expense, card, Amount(110, 700), AnyDay(), Cat("Кафе та ресторани"), Pick("Aroma Kava", "Пузата Хата", "Львівські круасани", "Суші-бар", "Піцерія"));
             for (var i = 0; i < 6 + _random.Next(5); i++)

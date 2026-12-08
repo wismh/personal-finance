@@ -1,6 +1,7 @@
 using System.Net;
 using Finance.Api.Data.Seed;
 using Finance.Api.DTOs;
+using Finance.Api.Entities;
 using Finance.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -35,7 +36,10 @@ public sealed class DemoSeedTests(ApiFactory factory) : IAsyncLifetime
         var login = await client.PostAsync<AuthResponse>("/api/auth/login", new LoginRequest(settings.DemoEmail, settings.DemoPassword));
         client.DefaultRequestHeaders.Authorization = new("Bearer", login.AccessToken);
 
-        Assert.Equal(4, (await client.GetAsync<List<AccountDto>>("/api/accounts")).Count);
+        var accounts = await client.GetAsync<List<AccountDto>>("/api/accounts");
+        Assert.Equal(4, accounts.Count);
+        // Only a credit card may be in the red; cash, debit card and savings must stay non-negative.
+        Assert.All(accounts.Where(a => a.Type != AccountType.CreditCard), a => Assert.True(a.Balance >= 0, $"{a.Name}: {a.Balance}"));
         var templates = await client.GetAsync<List<RecurringTemplateDto>>("/api/recurring");
         Assert.Equal(5, templates.Count);
         Assert.All(templates, t => Assert.True(t.NextRunDate > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1))));

@@ -7,7 +7,8 @@ builder.Services
     .AddApi(builder.Configuration)
     .AddDataAccess()
     .AddAuth(builder.Configuration)
-    .AddBackgroundJobs(builder.Configuration);
+    .AddBackgroundJobs(builder.Configuration)
+    .AddTrustedProxies(builder.Configuration);
 builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Section));
 
 var app = builder.Build();
@@ -15,6 +16,7 @@ var app = builder.Build();
 await app.ApplyMigrationsAsync();
 await app.SeedDemoDataAsync();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

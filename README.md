@@ -179,6 +179,8 @@ The repository is ready for [Render](https://render.com) through the [`render.ya
 
 The API accepts both an Npgsql connection string and a `postgres://user:pass@host:port/db` URL. Any host that runs two containers (`backend/Dockerfile`, `frontend/Dockerfile`) and PostgreSQL works the same way: the API needs `ConnectionStrings__Default`, `Jwt__SigningKey`, `Database__MigrateOnStartup=true` and `Seed__Demo`, the web container needs `API_UPSTREAM`.
 
+The API trusts `X-Forwarded-For` only from private networks (the compose network, platform load balancers), so rate limits apply per real client rather than per proxy. If your host's proxies use public addresses, list them in `ForwardedHeaders__TrustedNetworks__0`, `__1`, … (CIDR).
+
 ## Project layout
 
 ```

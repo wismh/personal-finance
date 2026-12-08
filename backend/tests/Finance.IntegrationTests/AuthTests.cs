@@ -176,4 +176,28 @@ public sealed class AuthTests(ApiFactory factory)
         Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized,
             HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
     }
+
+    [Fact]
+    public async Task Rate_limit_is_per_client_behind_the_proxy()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("RateLimiting:AuthPermitLimit", "2"));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        async Task<HttpStatusCode> LoginFrom(string clientIp)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginRequest("nobody@example.com", "whatever1")),
+            };
+            // What nginx sends: the real client address in X-Forwarded-For.
+            request.Headers.Add("X-Forwarded-For", clientIp);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginFrom("203.0.113.10"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginFrom("203.0.113.10"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await LoginFrom("203.0.113.10"));
+        // Another user behind the same proxy has a limit of their own.
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginFrom("198.51.100.20"));
+    }
 }

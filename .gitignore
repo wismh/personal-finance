@@ -23,3 +23,22 @@ Thumbs.db
 # Env
 .env
 !.env.example
+
+# Project docs (kept locally, not published)
+Docs/
+
+# AI assistant files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.github/copilot-instructions.md

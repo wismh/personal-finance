@@ -2,7 +2,7 @@ name: finance
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: finance
       POSTGRES_USER: finance
@@ -10,7 +10,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U finance -d finance"]
       interval: 5s
@@ -41,4 +41,4 @@ services:
       - "8080:80"
 
 volumes:
-  pgdata:
+  pgdata18:

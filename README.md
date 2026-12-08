@@ -1,6 +1,6 @@
 # Finance: Personal Budget & Analytics
 
-A full-stack web application for tracking personal finances across several currencies, built with **ASP.NET Core (.NET 10)**, **PostgreSQL 18** and **React 19**. It records income, expenses and transfers between accounts, keeps monthly budgets per category, books recurring payments in the background and turns everything into analytics written in plain SQL.
+A full-stack web application for tracking personal finances across several currencies, built with **ASP.NET Core (.NET 10)**, **PostgreSQL 18** and **React 19 + TypeScript**. It records income, expenses and transfers between accounts, keeps monthly budgets per category, books recurring payments in the background and turns everything into analytics written in plain SQL.
 
 The project is a portfolio-grade, production-ready MVP. Balances are never stored but computed from operations, data integrity is enforced by the database itself (`CHECK` constraints, composite foreign keys, unique indexes), every user sees only their own data, and the frontend is hand-written HTML5 and CSS3 with no UI kit. The interface is in Ukrainian, has light and dark themes and a mobile layout, and a one-click demo account with six months of realistic data.
 
@@ -49,7 +49,7 @@ The project is a portfolio-grade, production-ready MVP. Balances are never store
 ```mermaid
 flowchart LR
     subgraph Browser
-        SPA["React SPA<br/>(Vite, CSS Modules, SVG charts)"]
+        SPA["React SPA (TypeScript)<br/>(Vite, CSS Modules, SVG charts)"]
     end
     subgraph web["web: nginx"]
         Static["static files"]
@@ -197,7 +197,7 @@ backend/
     Finance.UnitTests/         pure logic and validators
     Finance.IntegrationTests/  API against real PostgreSQL (Testcontainers)
 frontend/
-  src/api/                API client with token refresh
+  src/api/                typed API client (token refresh) and DTO types
   src/auth/  src/theme/   session and theme contexts
   src/components/         layout, UI primitives, SVG charts, transaction forms
   src/pages/              Dashboard, Operations, Budgets, Analytics, Accounts, ...
@@ -218,8 +218,8 @@ cd backend; dotnet test
 cd frontend; npm run lint; npm test; npm run build
 ```
 
-- **Backend unit tests** (xUnit, no mocks) cover the refresh-token policy, currency conversion, budget progress, the recurrence schedule (the 31st, leap February, catching up), CSV reading and writing, and validators.
+- **Backend unit tests** (xUnit v3, no mocks) cover the refresh-token policy, currency conversion, budget progress, the recurrence schedule (the 31st, leap February, catching up), CSV reading and writing, and validators.
 - **Integration tests** run the API through `WebApplicationFactory` against a real PostgreSQL in Testcontainers, so Docker must be running. They cover auth and token rotation, balances and transfers, user isolation on every endpoint including Dapper analytics, budgets and the dashboard, recurring idempotency, CSV import and export, and the demo seed.
 - **Frontend tests** (Vitest + React Testing Library) cover the API client, the operation form, modals, the login page, CSV import, recurring templates, charts and formatting.
 
-GitHub Actions runs `dotnet format --verify-no-changes`, the build and all backend tests, then `npm ci`, lint, tests and the production build of the frontend on every pull request and push to `main` and `dev`.
+GitHub Actions runs `dotnet format --verify-no-changes`, the build and all backend tests, then `npm ci`, lint, tests and the production build of the frontend (which type-checks with `tsc -b` first) on every pull request and push to `main` and `dev`.
